@@ -15,6 +15,7 @@ the API or a Claude subscription. English and Czech interface.
 - **Chunking Lab.** Try chunking strategies (fixed, recursive, sentence,
   paragraph, heading, semantic) and sizes on a document and see the chunks
   redraw as you change them.
+
 - **Playground.** Run one question through the whole pipeline (query rewriting,
   routing, dense / BM25 / hybrid retrieval, MMR, reranking, context assembly,
   the answer) and see what each stage found, took and cost.
@@ -27,6 +28,7 @@ the API or a Claude subscription. English and Czech interface.
   pairwise, find the leader and the cost/quality Pareto front, confirm the
   winner on the test split, and make it the active configuration. Optionally a
   judge model grades the answers (faithfulness, correctness, citations).
+
 - **Ask.** Conversations across the whole library with the active
   configuration. Follow-up questions are rewritten to stand alone, answers
   stream in, and every citation opens the page with the passage highlighted.
@@ -70,7 +72,7 @@ build an index in **Playground** and ask it something. To tune the settings,
 generate an eval set and run an experiment. **Make active** on the winning run
 gives Ask mode its configuration.
 
-## Your data and your money
+## Privacy and cost
 
 - Everything the app stores (database, imported file copies, caches, logs) is
   in `%LOCALAPPDATA%\RagStudio`, or in `RAGSTUDIO_HOME` if that is set.
@@ -102,9 +104,24 @@ pypdfium2, and retrieval is brute-force numpy.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The vendored frontend library
-`ragstudio/web/vendor/preact-htm.module.js` contains Preact (MIT) and htm
-(Apache-2.0). Their license texts are in
-[ragstudio/web/vendor/THIRD_PARTY_LICENSES.txt](ragstudio/web/vendor/THIRD_PARTY_LICENSES.txt).
-The Python dependencies in `requirements.txt` are installed separately under
-their own permissive licenses (MIT, BSD, Apache-2.0).
+This project's own code is MIT, see [LICENSE](LICENSE). Nothing it depends on
+is strong copyleft, and a few dependencies are worth knowing about before
+building anything distributable from it:
+
+| | license | matters because |
+|---|---|---|
+| **Preact + htm**, vendored in `ragstudio/web/vendor/` | MIT, Apache-2.0 | they ship inside this repository, so their notices do too: [THIRD_PARTY_LICENSES.txt](ragstudio/web/vendor/THIRD_PARTY_LICENSES.txt) |
+| **pypdfium2** and the PDFium binary in its wheel | BSD-3-Clause / Apache-2.0, plus FreeType, ICU, libjpeg-turbo, libpng, zlib and others | all permissive, but a bundled build has to carry their notices, which the wheel lists under `licenses/` |
+| **certifi**, pulled in by httpx | MPL-2.0 | weak, file-level copyleft: changes to certifi's own files would have to be shared, and using it unchanged asks nothing |
+| fastapi, starlette, uvicorn, pydantic, httpx, numpy, pywebview, pythonnet, keyring, anthropic, python-multipart | MIT / BSD / Apache-2.0 | permissive |
+
+Publishing this repository is unaffected. What is distributed here is RAG
+Studio's own source and the two vendored libraries with their notices. The
+Python packages arrive on your machine from PyPI under their own terms, and
+WebView2 is Microsoft's runtime, part of Windows, used but never bundled.
+
+The line to watch is a frozen build. A PyInstaller `.exe` would embed all of
+the above, which every license here allows as long as the notices travel with
+it. The alternatives that would have changed that were left out on purpose:
+PyMuPDF (AGPL-3.0) for PDFs and Qt (LGPL-3.0) for the window.
+`TestForbiddenImports` in `tests/test_forbidden_imports.py` keeps them out.
