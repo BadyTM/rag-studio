@@ -1,0 +1,4 @@
+# LF in the repository and in the working copy, on every machine.
+* text=auto eol=lf
+*.pdf binary
+*.png binary

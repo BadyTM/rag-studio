@@ -1,0 +1,46 @@
+/* Design tokens: the "Instrument" style.
+   Components use these variables only, never raw colours. Light only for now;
+   a dark set would go under :root[data-theme="dark"]. */
+:root {
+  --win: #eef1f5;
+  --panel: #ffffff;
+  --panel2: #f4f6f9;
+  --line: #d9dfe7;
+
+  --text: #17202b;
+  --text2: #566273;
+  --text3: #8b96a5;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-bg: #e3ecfd;
+  --accent-text: #1d4ed8;
+  --on-accent: #ffffff;
+  --warn: #b45309;
+  --warn-bg: #fdf0dc;
+  --danger: #c2362c;
+  --danger-bg: #fbe4e2;
+  --success: #15803d;
+  --success-bg: #dcfce7;
+  --hl: rgba(250, 204, 21, .45);
+  --scrim: rgba(15, 23, 42, .35);   /* behind a dialog */
+
+  --c1: #dbeafe; --c2: #ede9fe; --c3: #dcfce7;
+  --c4: #ffedd5; --c5: #fce7f3; --c6: #e0f2fe;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  --fs: 12.5px;
+  --fs-caption: 11px;
+  --fs-title: 16px;
+  --fs-stat: 22px;
+
+  --row: 28px;
+  --pad: 10px;
+  --gap: 14px;
+  --margin: 20px;
+  --r: 4px;
+
+  --sidebar: 196px;
+  --statusbar: 24px;
+}

@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.venv-*/
+*.egg-info/
+build/
+dist/
+*.db
+*.db-wal
+*.db-shm
+.env
+
+# Notes for the AI assistant and the planning documents: kept locally, not published.
+CLAUDE.md
+.claude/
+docs/
