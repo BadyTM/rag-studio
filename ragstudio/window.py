@@ -4,6 +4,7 @@ pywebview is imported inside `run`, so tests and `--browser` mode never load it.
 The window remembers its size, position and whether it was maximized.
 """
 
+from . import config
 from .core.settings import MIN_WINDOW
 from .db.repo import Repo
 
@@ -21,10 +22,21 @@ def _on_some_screen(webview, x: int | None, y: int | None) -> bool:
         return False
 
 
+def _own_taskbar_button() -> None:
+    """Without an app id the taskbar shows pythonw.exe's icon, whatever the window carries."""
+    try:
+        import ctypes
+
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(config.APP_ID)
+    except Exception:
+        pass            # cosmetic only, never worth failing to start over
+
+
 def run(url: str, repo: Repo, title: str = "RAG Studio", debug: bool = False) -> None:
     """Opens the window and blocks until it is closed."""
     import webview
 
+    _own_taskbar_button()
     saved = repo.setting("window.geometry") or {}
     normal = {
         "width": saved.get("width", DEFAULT_SIZE[0]),
@@ -68,4 +80,5 @@ def run(url: str, repo: Repo, title: str = "RAG Studio", debug: bool = False) ->
     window.events.maximized += on_maximized
     window.events.restored += on_restored
     window.events.closing += remember_geometry
-    webview.start(debug=debug)
+    # pywebview documents `icon` as GTK/Qt only, but its WinForms backend uses it too.
+    webview.start(debug=debug, icon=str(config.ICON) if config.ICON.exists() else None)

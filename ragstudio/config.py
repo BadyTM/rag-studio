@@ -12,9 +12,12 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent
 WEB_DIR = PACKAGE / "web"
+ICON = WEB_DIR / "icon.ico"
 MIGRATIONS_DIR = PACKAGE / "db" / "migrations"
 
 APP_NAME = "RagStudio"
+# Gives the taskbar button its own identity, so Windows does not file it under Python.
+APP_ID = "RagStudio.App"
 
 
 def home() -> Path:
