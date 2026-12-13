@@ -8,6 +8,8 @@ came from, with the passage highlighted on the rendered page.
 Runs locally with [Ollama](https://ollama.com), or answers with Claude through
 the API or a Claude subscription. English and Czech interface.
 
+![Ask: a question and a follow-up, each answered with numbered citations. The cited page is open on the right with the passage highlighted, and the sources the model was given but did not cite are listed below it](screenshots/ask.png)
+
 ## What it does
 
 - **Library.** Import PDFs, `.txt` and `.md` files. Read the extracted text next
@@ -15,6 +17,8 @@ the API or a Claude subscription. English and Czech interface.
 - **Chunking Lab.** Try chunking strategies (fixed, recursive, sentence,
   paragraph, heading, semantic) and sizes on a document and see the chunks
   redraw as you change them.
+
+  ![The Chunking Lab: recursive chunks of 304 tokens drawn over the text in alternating colours, with the selected chunk underlined and its page, raw span and section shown on the right next to the chunk statistics](screenshots/chunking.png)
 
 - **Playground.** Run one question through the whole pipeline (query rewriting,
   routing, dense / BM25 / hybrid retrieval, MMR, reranking, context assembly,
@@ -28,6 +32,8 @@ the API or a Claude subscription. English and Czech interface.
   pairwise, find the leader and the cost/quality Pareto front, confirm the
   winner on the test split, and make it the active configuration. Optionally a
   judge model grades the answers (faithfulness, correctness, citations).
+
+  ![Experiments: twelve runs of a sweep plotted as recall against context tokens with 95 % confidence intervals, and the table of runs with the best one, the Pareto front and a verdict for each of the others](screenshots/experiments.png)
 
 - **Ask.** Conversations across the whole library with the active
   configuration. Follow-up questions are rewritten to stand alone, answers
