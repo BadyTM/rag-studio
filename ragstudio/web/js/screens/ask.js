@@ -16,6 +16,16 @@ const SNIPPET_CHARS = 220;
 // Survives switching screens within a session.
 const remembered = { id: null, sourcesOpen: true, draft: null };
 
+// The answer being written. It belongs to the session, not to the screen: leaving Ask
+// mid-answer unmounts the screen, and the screen that comes back picks the stream up
+// again. `view` is whichever Ask screen is mounted, or null while none is.
+const live = { pending: null, streamId: null, view: null };
+
+function updatePending(update) {
+  live.pending = typeof update === 'function' ? update(live.pending) : update;
+  live.view?.setPending(live.pending);
+}
+
 function askError(code, params) {
   return has(`askError.${code}`) ? t(`askError.${code}`, params) : errorText(code, params);
 }
@@ -45,19 +55,25 @@ export function AskScreen({ version, settings, onJob, onError }) {
   const [draft, setDraft] = useState(remembered.draft);   // settings of a conversation not created yet
   const [documents, setDocuments] = useState([]);
   const [models, setModels] = useState(null);
-  const [pending, setPending] = useState(null);           // the question being answered: {question, condensed, sources, text}
+  const [pending, setPending] = useState(live.pending);   // the question being answered: {question, condensed, sources, text}
   const [selected, setSelected] = useState(null);         // {messageId, n} or {passage}
   const [sourcesOpen, setSourcesOpen] = useState(remembered.sourcesOpen);
   const [status, setStatus] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [problem, setProblem] = useState(null);
-  const streamId = useRef(null);
   const created = useRef(null);      // a conversation made by sending: already loaded, not to fetch again
   const end = useRef();
 
   remembered.id = id;
   remembered.sourcesOpen = sourcesOpen;
   remembered.draft = draft;
+
+  // Registered on every render, so the stream always reaches the current closures.
+  useEffect(() => {
+    const view = { setPending, setProblem, finish };
+    live.view = view;
+    return () => { if (live.view === view) live.view = null; };
+  });
 
   function loadList() {
     return api.get(`/api/conversations${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`)
@@ -135,34 +151,40 @@ export function AskScreen({ version, settings, onJob, onError }) {
         setId(conversation.id);
         setDraft(null);
       }
-      streamId.current = newStreamId();
-      setPending({ question, condensed: null, sources: null, text: '' });
+      live.streamId = newStreamId();
+      updatePending({ question, condensed: null, sources: null, text: '' });
       let finished = null;
-      await api.stream(`/api/conversations/${conversationId}/ask`, { question, confirmed, stream_id: streamId.current }, (event) => {
-        if (event.type === 'condensed') setPending((p) => ({ ...p, condensed: event.question }));
-        else if (event.type === 'sources') setPending((p) => ({ ...p, sources: event.sources }));
-        else if (event.type === 'delta') setPending((p) => ({ ...p, text: p.text + event.text }));
+      await api.stream(`/api/conversations/${conversationId}/ask`, { question, confirmed, stream_id: live.streamId }, (event) => {
+        if (event.type === 'condensed') updatePending((p) => ({ ...p, condensed: event.question }));
+        else if (event.type === 'sources') updatePending((p) => ({ ...p, sources: event.sources }));
+        else if (event.type === 'delta') updatePending((p) => ({ ...p, text: p.text + event.text }));
         else if (event.type === 'done') finished = event;
-        else if (event.type === 'error') setProblem({ code: event.code });
+        else if (event.type === 'error') live.view?.setProblem({ code: event.code });
       });
-      // Also after an error event: the question itself was stored and belongs on screen.
-      const { conversation, messages } = await api.get(`/api/conversations/${conversationId}`);
-      setDetail({ conversation, messages });
-      if (finished) setSelected({ messageId: finished.message.id, n: finished.message.citations?.[0]?.n ?? null });
-      loadList();
+      // With no Ask screen mounted there is nothing to update: the next one loads the stored answer.
+      await live.view?.finish(conversationId, finished);
     } catch (error) {
       if (error.code === 'confirm_required') setConfirm({ question, estimate: error.params.estimate });
-      else setProblem(error);
+      else live.view?.setProblem(error);
       return false;
     } finally {
-      setPending(null);
-      streamId.current = null;
+      updatePending(null);
+      live.streamId = null;
     }
     return true;
   }
 
+  // Also after an error event: the question itself was stored and belongs on screen.
+  async function finish(conversationId, finished) {
+    if (conversationId !== id) return;
+    const { conversation, messages } = await api.get(`/api/conversations/${conversationId}`);
+    setDetail({ conversation, messages });
+    if (finished) setSelected({ messageId: finished.message.id, n: finished.message.citations?.[0]?.n ?? null });
+    loadList();
+  }
+
   function stop() {
-    if (streamId.current) api.post('/api/ask/stop', { stream_id: streamId.current }).catch(() => {});
+    if (live.streamId) api.post('/api/ask/stop', { stream_id: live.streamId }).catch(() => {});
   }
 
   async function remove(conversationId) {
@@ -180,6 +202,8 @@ export function AskScreen({ version, settings, onJob, onError }) {
   }
 
   const messages = detail?.messages ?? [];
+  const last = messages[messages.length - 1];
+  const questionShown = pending && last?.role === 'user' && last.text === pending.question;
   const selectedMessage = selected?.messageId ? messages.find((m) => m.id === selected.messageId) : null;
 
   return html`
@@ -203,7 +227,7 @@ export function AskScreen({ version, settings, onJob, onError }) {
                                onShow=${() => setSelected({ messageId: m.id, n: null })}
                                onPassage=${(passage) => { setSelected({ passage }); setSourcesOpen(true); }} />`)}
           ${pending ? html`
-            <div class="bubble user">${pending.question}</div>
+            ${questionShown ? null : html`<div class="bubble user">${pending.question}</div>`}
             <${Streaming} pending=${pending} />` : null}
           <div ref=${end}></div>
         </div>
